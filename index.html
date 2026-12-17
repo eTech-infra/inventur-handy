@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16365C">
+<title>Inventur – Zähl-App</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--navy:#16365C;--blau:#1F64A8;--hell:#E2EDF8;--hg:#F2F6FB;--text:#1D2633;--grau:#5B6878;--linie:#C5D3E3;--orange:#F39200;--gruen:#2E7D32;--rot:#C62828}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--hg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit}
+header.kopf{background:var(--navy);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--orange)}
+header.kopf h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.kopf button{background:none;border:0;color:#fff;font-size:15px;padding:8px 10px;min-height:44px;cursor:pointer}
+main{padding:14px;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding-bottom:40px}
+.karte{background:#fff;border:1px solid var(--linie);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.klein{font-size:13px;color:var(--grau)}
+.label{font-size:12px;font-weight:700;letter-spacing:.05em;color:var(--grau);text-transform:uppercase}
+.gross{font-size:20px;font-weight:700;color:var(--navy)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 16px;border-radius:10px;border:1px solid #9DB7D5;background:#fff;color:var(--blau);font-weight:600;cursor:pointer;text-align:center;text-decoration:none}
+.btn.p{background:var(--blau);border-color:var(--blau);color:#fff}
+.btn.o{background:#B86E00;border-color:#B86E00;color:#fff}
+.btn.r{background:#fff;border-color:var(--rot);color:var(--rot)}
+.btn:disabled{opacity:.5}
+.kacheln{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kachel{background:#fff;border:1px solid var(--linie);border-radius:12px;padding:14px;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;cursor:pointer;text-align:left;color:var(--text)}
+.kachel b{font-size:17px;color:var(--navy)}
+.kachel.gross{grid-column:1 / -1;background:var(--blau);border-color:var(--blau);color:#fff;min-height:110px}
+.kachel.gross b{color:#fff;font-size:22px}
+.kachel.gross span{color:#E2EDF8}
+.kachel span{font-size:13px;color:var(--grau)}
+.balken{height:10px;background:var(--hell);border-radius:5px;overflow:hidden}
+.balken div{height:100%;background:var(--gruen)}
+input[type=text],input[type=search],input[type=number],select,textarea{width:100%;padding:12px;border:1px solid #A9BCD3;border-radius:8px;background:#fff;color:var(--text);min-height:48px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--blau);outline-offset:0}
+.zeile{display:flex;gap:8px;align-items:center}
+.zeile>*{flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid #9DB7D5;background:#fff;color:var(--blau);border-radius:18px;padding:8px 14px;min-height:40px;font-size:14px;cursor:pointer}
+.chip.an{background:var(--blau);color:#fff;border-color:var(--blau)}
+.liste{display:flex;flex-direction:column;background:#fff;border:1px solid var(--linie);border-radius:10px;overflow:hidden}
+.eintrag{display:flex;gap:10px;align-items:center;padding:12px;border:0;border-bottom:1px solid #E1E9F2;background:#fff;text-align:left;width:100%;cursor:pointer;color:var(--text)}
+.eintrag:last-child{border-bottom:0}
+.eintrag .t{flex:1;min-width:0}
+.eintrag .t b{display:block;font-weight:600;overflow-wrap:anywhere}
+.eintrag .t small{display:block;color:var(--grau);font-size:13px;margin-top:2px}
+.sym{width:30px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex:none}
+.sym.ok{background:#E3F1E4;color:#1E6B24}
+.sym.mehr{background:#FFF1D6;color:#7A4A00}
+.sym.sp{background:var(--hell);color:var(--navy)}
+.sym.leer{background:#F0F3F7;color:#8593A3}
+.hinweis{background:#FFF1D6;color:#6B4000;border-radius:10px;padding:12px;font-size:15px}
+.hinweis.blau{background:var(--hell);color:var(--navy)}
+.hinweis.gruen{background:#E3F1E4;color:#1E5B22}
+.hinweis.rot{background:#FDECEC;color:#8E1B1B}
+.menge{display:flex;align-items:center;gap:10px}
+.menge .wert{flex:1;font-size:40px;font-weight:700;text-align:right;color:var(--navy);background:#fff;border:2px solid var(--blau);border-radius:10px;padding:6px 12px;min-height:64px;overflow:hidden}
+.menge .eh{font-size:24px;font-weight:700;color:var(--blau);min-width:44px}
+.pm{width:56px;height:64px;border-radius:10px;border:1px solid #9DB7D5;background:#fff;color:var(--blau);font-size:28px;font-weight:700;cursor:pointer}
+.tasten{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tasten button{height:56px;border-radius:10px;border:1px solid var(--linie);background:#fff;font-size:24px;font-weight:600;color:var(--text);cursor:pointer}
+.tasten button:active,.pm:active,.btn:active,.kachel:active{filter:brightness(.92)}
+.fotos{display:flex;gap:8px;flex-wrap:wrap}
+.fotos img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--linie)}
+video{width:100%;border-radius:10px;background:#000;max-height:50vh;object-fit:cover}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:24px;font-weight:600;z-index:20;max-width:92vw;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.versteckt{display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="dateiPaket" accept=".inventur,.zip,.json,application/zip,application/octet-stream" class="versteckt">
+<input type="file" id="dateiFoto" accept="image/*" capture="environment" class="versteckt">
+<script>
+"use strict";
+/* ======================================================================
+   Inventur – Zähl-App (offline Web-App)
+   Liest das Inventurpaket des PC-Programms (*.inventur, ZIP mit inventur.json)
+   und schreibt Ergebnispakete (*.ergebnis, ZIP mit ergebnis.json + fotos/),
+   Format siehe pakete.py (format_version 1).
+   ====================================================================== */
+const FORMAT_VERSION = 1;
+const EINHEITEN = ["Stk", "m", "kg", "l", "Pkg", "Rolle", "Set", "Paar", "m²"];
+const PLAUSI_FAKTOR = 5;
+const MAX_TREFFER = 150;
+
+// ---------------------------------------------------------------- Hilfen
+const $ = (s, el = document) => el.querySelector(s);
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function uuid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+function jetzt() {
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+function uhr(iso) {
+  if (!iso) return "";
+  const heute = jetzt().slice(0, 10);
+  const t = iso.slice(11, 16);
+  return iso.slice(0, 10) === heute ? `heute ${t}` : `${iso.slice(8, 10)}.${iso.slice(5, 7)}. ${t}`;
+}
+function mg(v) { return v == null ? "" : String(Math.round(v * 1000) / 1000).replace(".", ","); }
+function zahl(s) { const v = parseFloat(String(s).replace(/\s/g, "").replace(",", ".")); return isNaN(v) ? null : v; }
+function dateiname(s) { return String(s || "").replace(/[^\w\-. äöüÄÖÜß]+/g, "_").trim().replace(/^[ ._]+|[ ._]+$/g, "").slice(0, 100) || "datei"; }
+function toast(text) {
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = text; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2600);
+}
+function normal(s) { return String(s || "").toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+
+// ---------------------------------------------------------------- Speicher (IndexedDB)
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open("inventur-zaehlapp", 1);
+      r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("kv"); d.createObjectStore("fotos"); };
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  tx(store, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction(store, mode); const s = t.objectStore(store); const out = fn(s);
+      t.oncomplete = () => res(out && "result" in out ? out.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  get(store, k) { return this.tx(store, "readonly", s => s.get(k)); },
+  put(store, k, v) { return this.tx(store, "readwrite", s => s.put(v, k)); },
+  del(store, k) { return this.tx(store, "readwrite", s => s.delete(k)); },
+  clear(store) { return this.tx(store, "readwrite", s => s.clear()); },
+};
+
+// ---------------------------------------------------------------- ZIP (lesen: stored/deflate, schreiben: stored)
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function inflateRaw(u8) {
+  if (typeof DecompressionStream === "undefined") throw new Error("Dieser Browser kann das Paket nicht entpacken – bitte Chrome aktuell halten.");
+  const ds = new DecompressionStream("deflate-raw");
+  const buf = await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer();
+  return new Uint8Array(buf);
+}
+async function zipLesen(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("keine ZIP-Datei");
+  const anzahl = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+  const dateien = {};
+  for (let n = 0; n < anzahl; n++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error("ZIP beschädigt");
+    const methode = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), klen = dv.getUint16(p + 32, true);
+    const lokal = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nlen));
+    const lnl = dv.getUint16(lokal + 26, true), lxl = dv.getUint16(lokal + 28, true);
+    const start = lokal + 30 + lnl + lxl;
+    const roh = u8.subarray(start, start + csize);
+    dateien[name] = async () => methode === 0 ? roh : methode === 8 ? inflateRaw(roh) : Promise.reject(new Error("ZIP-Methode " + methode));
+    p += 46 + nlen + xlen + klen;
+  }
+  return dateien;
+}
+function zipSchreiben(eintraege) { // [{name, data:Uint8Array}]
+  const enc = new TextEncoder(); const teile = []; const zentral = []; let off = 0;
+  const d = new Date(); const dosZeit = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const dosDatum = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const e of eintraege) {
+    const name = enc.encode(e.name), crc = crc32(e.data), n = e.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dosZeit, true); h.setUint16(12, dosDatum, true); h.setUint32(14, crc, true);
+    h.setUint32(18, n, true); h.setUint32(22, n, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    teile.push(new Uint8Array(h.buffer), name, e.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint16(10, 0, true); c.setUint16(12, dosZeit, true); c.setUint16(14, dosDatum, true); c.setUint32(16, crc, true);
+    c.setUint32(20, n, true); c.setUint32(24, n, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    zentral.push(new Uint8Array(c.buffer), name);
+    off += 30 + name.length + n;
+  }
+  const zlen = zentral.reduce((s, x) => s + x.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, eintraege.length, true); e.setUint16(10, eintraege.length, true);
+  e.setUint32(12, zlen, true); e.setUint32(16, off, true);
+  return new Blob([...teile, ...zentral, new Uint8Array(e.buffer)], { type: "application/zip" });
+}
+
+// ---------------------------------------------------------------- Zustand
+let S = null;          // gespeicherter Zustand (ohne Paket)
+let P = null;          // Inventurpaket
+let ART = {};          // id -> Artikel
+let BC = {};           // barcode -> artikel_id
+let SUCH = [];         // [{a, text}]
+const UI = { view: "start", zurueck: "start", suche: "", bereich: "mein", filter: "alle", fotosNeu: [], scanStream: null };
+
+function leererZustand() {
+  return { geraet: null, mitarbeiter: "", mitarbeiterExtra: [], zaehlungen: [], neue_artikel: [], barcode_zuordnungen: [], fotos: [], abgaben: [], neuZaehler: 0 };
+}
+async function speichern() { await DB.put("kv", "zustand", S); }
+
+function paketVorbereiten() {
+  ART = {}; BC = {}; SUCH = [];
+  if (!P) return;
+  for (const a of P.artikel) {
+    ART[a.id] = a;
+    for (const b of a.barcodes || []) BC[String(b).trim()] = a.id;
+    SUCH.push({ a, text: normal(`${a.id} ${a.artikelnr || ""} ${a.bezeichnung} ${a.warengruppe || ""} ${a.bereich || ""}`) });
+  }
+  for (const z of S.barcode_zuordnungen) BC[z.barcode] = z.artikel_id;
+}
+
+// ---------------------------------------------------------------- Fachlogik
+function meineBereiche() {
+  if (!P || !S.geraet) return [];
+  const g = (P.geraete || []).find(x => x.name === S.geraet.name);
+  return g ? g.zaehlbereiche || [] : [];
+}
+function imBereich(a, bereiche) {
+  return bereiche.some(b => a.standort === b.standort && (!b.bereich || a.bereich === b.bereich) && (!b.warengruppe || a.warengruppe === b.warengruppe));
+}
+function istMeins(a) { const b = meineBereiche(); return b.length === 0 || imBereich(a, b); }
+function zustaendig(a) { return (P.geraete || []).filter(g => g.name !== S.geraet.name && imBereich(a, g.zaehlbereiche || [])).map(g => g.name); }
+function bereichText() {
+  const b = meineBereiche();
+  if (!b.length) return "alle Bereiche";
+  const st = {};
+  for (const x of b) (st[x.standort] = st[x.standort] || []).push(x.warengruppe || x.bereich || "");
+  return Object.entries(st).map(([s, l]) => l.filter(Boolean).length ? `${s} – ${l.filter(Boolean).join(", ")}` : s).join(" · ");
+}
+// Erstzählungen dieses Geräts mit aktuellem Stand nach Korrektur/Storno
+function stand() {
+  const kinder = {};
+  for (const z of S.zaehlungen) if ((z.art === "korrektur" || z.art === "storno") && z.bezug_uuid) (kinder[z.bezug_uuid] = kinder[z.bezug_uuid] || []).push(z);
+  const out = [];
+  for (const z of S.zaehlungen) {
+    if (z.art !== "zaehlung") continue;
+    let letzte = z, tiefe = 0, best = null, stapel = (kinder[z.uuid] || []).map(k => [1, k]);
+    while (stapel.length) { const [t, k] = stapel.pop(); if (!best || t > tiefe || (t === tiefe && k.zeitpunkt > best.zeitpunkt)) { best = k; tiefe = t; } for (const x of kinder[k.uuid] || []) stapel.push([t + 1, x]); }
+    if (best) letzte = best;
+    out.push({ z, letzte, menge: letzte.art === "storno" ? 0 : letzte.menge, storniert: letzte.art === "storno", korrigiert: !!best });
+  }
+  return out;
+}
+function zaehlungenVon(artId) { return stand().filter(s => s.z.artikel_id === artId && !s.storniert); }
+function stichprobenMeine() {
+  if (!P) return [];
+  return (P.stichproben || []).filter(s => s.zugeteilt_geraet === S.geraet.name || (s.zugeteilt_an && s.zugeteilt_an === S.mitarbeiter));
+}
+function stichprobeErledigt(sp) { return S.zaehlungen.some(z => z.art === "stichprobe" && z.stichprobe_uuid === sp.uuid); }
+function neueSeitAbgabe() {
+  const n = arr => arr.filter(x => !x.abg).length;
+  return { zaehlungen: S.zaehlungen.filter(z => !z.abg && z.art === "zaehlung").length, korrekturen: S.zaehlungen.filter(z => !z.abg && (z.art === "korrektur" || z.art === "storno")).length,
+    kontrollen: S.zaehlungen.filter(z => !z.abg && z.art === "stichprobe").length, neue: n(S.neue_artikel), barcodes: n(S.barcode_zuordnungen), fotos: n(S.fotos),
+    gesamt: n(S.zaehlungen) + n(S.neue_artikel) + n(S.barcode_zuordnungen) + n(S.fotos) };
+}
+function mitarbeiterListe() {
+  return [...new Set([...(P ? P.mitarbeiter || [] : []), ...S.mitarbeiterExtra])].sort((a, b) => a.localeCompare(b, "de"));
+}
+
+// ---------------------------------------------------------------- Paket laden
+async function paketAusDatei(file) {
+  const u8 = new Uint8Array(await file.arrayBuffer());
+  let daten;
+  if (u8[0] === 0x50 && u8[1] === 0x4b) {
+    const z = await zipLesen(u8);
+    if (!z["inventur.json"]) throw new Error("Im Paket fehlt inventur.json – ist das ein Inventurpaket vom PC?");
+    daten = JSON.parse(new TextDecoder().decode(await z["inventur.json"]()));
+  } else daten = JSON.parse(new TextDecoder().decode(u8));
+  if (daten.typ !== "inventur") throw new Error("Die Datei ist kein Inventurpaket (am PC: „Inventurpaket für Handy-App erzeugen“).");
+  if ((daten.format_version || 0) > FORMAT_VERSION) throw new Error("Das Paket ist neuer als diese App – bitte die App neu laden.");
+  return daten;
+}
+async function paketUebernehmen(daten) {
+  if (P && P.inventur.code !== daten.inventur.code) {
+    const offen = neueSeitAbgabe().gesamt;
+    if (!confirm(`Dieses Paket gehört zu einer ANDEREN Inventur (${daten.inventur.code}).\nAuf dem Handy ist ${P.inventur.code}` +
+      (offen ? `\n\nACHTUNG: ${offen} Einträge sind noch nicht abgegeben und gehen verloren!` : "") + "\n\nAlle Zählungen auf diesem Handy löschen und neu beginnen?")) return false;
+    const g = S.geraet; S = leererZustand(); S.geraet = g; await DB.clear("fotos");
+  }
+  P = daten; await DB.put("kv", "paket", P); paketVorbereiten(); await speichern();
+  return true;
+}
+
+// ---------------------------------------------------------------- Fotos
+async function fotoAufnehmen() {
+  const inp = $("#dateiFoto");
+  return new Promise(res => {
+    inp.value = "";
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return res(null);
+      try { res(await verkleinern(f)); } catch (e) { alert("Foto konnte nicht gelesen werden: " + e.message); res(null); }
+    };
+    inp.click();
+  });
+}
+async function verkleinern(file) {
+  const bild = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Bildformat")); i.src = URL.createObjectURL(file); });
+  const max = 1600, f = Math.min(1, max / Math.max(bild.naturalWidth, bild.naturalHeight));
+  const c = document.createElement("canvas"); c.width = Math.round(bild.naturalWidth * f); c.height = Math.round(bild.naturalHeight * f);
+  c.getContext("2d").drawImage(bild, 0, 0, c.width, c.height); URL.revokeObjectURL(bild.src);
+  const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.8));
+  return { blob, url: URL.createObjectURL(blob) };
+}
+async function fotosSpeichern(liste, bezugTyp, bezugUuid) {
+  for (const f of liste) {
+    const id = uuid();
+    await DB.put("fotos", id, f.blob);
+    S.fotos.push({ uuid: id, dateiname: id + ".jpg", bezug_typ: bezugTyp, bezug_uuid: bezugUuid, mitarbeiter: S.mitarbeiter, zeitpunkt: jetzt(), abg: null });
+  }
+}
+function fotoLeiste(liste) {
+  return `<div class="fotos">${liste.map(f => `<img src="${f.url}" alt="Foto">`).join("")}</div>`;
+}
+
+// ---------------------------------------------------------------- Oberfläche
+const app = $("#app");
+function kopf(titel, zurueck = "start") {
+  return `<header class="kopf">${zurueck ? `<button data-go="${zurueck}" aria-label="Zurück">‹ Zurück</button>` : ""}<h1>${esc(titel)}</h1></header>`;
+}
+function zeige(view, opts = {}) {
+  if (UI.scanStream && view !== "scan") scanStop();
+  Object.assign(UI, opts); UI.view = view; render(); window.scrollTo(0, 0);
+}
+function render() {
+  if (!P || !S.geraet || !S.mitarbeiter) return renderEinrichtung();
+  const v = { start: renderStart, liste: renderListe, scan: renderScan, unbekannt: renderUnbekannt, pruefen: renderPruefen, menge: renderMenge,
+    neu: renderNeu, stichproben: renderStichproben, meine: renderMeine, abgabe: renderAbgabe, einstellungen: renderEinstellungen, mitarbeiter: renderMitarbeiter }[UI.view] || renderStart;
+  v();
+}
+app.addEventListener("click", e => {
+  const b = e.target.closest("[data-go]"); if (b) { e.preventDefault(); zeige(b.dataset.go); }
+});
+
+// ---- Einrichtung
+function renderEinrichtung() {
+  const schritt = !P ? 1 : !S.geraet ? 2 : 3;
+  let inhalt = "";
+  if (schritt === 1) {
+    inhalt = `<div class="karte"><div class="label">Schritt 1 von 3</div><div class="gross">Inventurpaket laden</div>
+      <p class="klein" style="margin:0">Am PC im Programm „Inventur“ unter <b>Inventur &amp; Geräte → Inventurpaket für Handy-App erzeugen</b>. Die Datei (…inventur) aufs Handy bringen (Google Drive, E-Mail oder USB) und hier auswählen.</p>
+      <button class="btn p" id="paketWaehlen">Paket-Datei auswählen</button></div>`;
+  } else if (schritt === 2) {
+    const g = P.geraete || [];
+    inhalt = `<div class="karte"><div class="label">Schritt 2 von 3</div><div class="gross">Welches Gerät ist das?</div>
+      <p class="klein" style="margin:0">${esc(P.inventur.name)} · ${esc(P.inventur.code)} · ${P.artikel.length} Artikel</p>
+      ${g.map((x, i) => `<button class="btn" data-geraet="${i}">${esc(x.name)}</button>`).join("")}
+      <label class="klein" for="geraetNeu">${g.length ? "oder anderer Name:" : "Gerätename:"}</label>
+      <input type="text" id="geraetNeu" placeholder="z. B. Handy Lager 1"><button class="btn p" id="geraetOk">Übernehmen</button></div>`;
+  } else {
+    inhalt = mitarbeiterAuswahl("Schritt 3 von 3");
+  }
+  app.innerHTML = `<header class="kopf"><h1>Inventur – Zähl-App einrichten</h1></header><main>${inhalt}</main>`;
+  if (schritt === 1) $("#paketWaehlen").onclick = paketWaehlen;
+  if (schritt === 2) {
+    app.querySelectorAll("[data-geraet]").forEach(b => b.onclick = async () => { const g = P.geraete[+b.dataset.geraet]; S.geraet = { id: g.id, name: g.name }; await speichern(); render(); });
+    $("#geraetOk").onclick = async () => { const n = $("#geraetNeu").value.trim(); if (!n) return alert("Bitte einen Gerätenamen eingeben."); S.geraet = { id: uuid(), name: n }; await speichern(); render(); };
+  }
+  if (schritt === 3) mitarbeiterBinden();
+}
+function paketWaehlen() {
+  const inp = $("#dateiPaket"); inp.value = "";
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    try { const d = await paketAusDatei(f); if (await paketUebernehmen(d)) { toast(`Paket geladen: ${d.artikel.length} Artikel`); render(); } }
+    catch (e) { alert("Das Paket konnte nicht geladen werden:\n" + e.message); }
+  };
+  inp.click();
+}
+function mitarbeiterAuswahl(label) {
+  const l = mitarbeiterListe();
+  return `<div class="karte"><div class="label">${label}</div><div class="gross">Wer zählt?</div>
+    ${l.map(m => `<button class="btn ${m === S.mitarbeiter ? "p" : ""}" data-ma="${esc(m)}">${esc(m)}</button>`).join("")}
+    <label class="klein" for="maNeu">Name nicht in der Liste:</label><input type="text" id="maNeu" placeholder="Nachname" autocomplete="off">
+    <button class="btn p" id="maOk">Übernehmen</button></div>`;
+}
+function mitarbeiterBinden() {
+  app.querySelectorAll("[data-ma]").forEach(b => b.onclick = async () => { S.mitarbeiter = b.dataset.ma; await speichern(); zeige("start"); });
+  $("#maOk").onclick = async () => {
+    const n = $("#maNeu").value.trim(); if (!n) return alert("Bitte einen Namen eingeben.");
+    if (!S.mitarbeiterExtra.includes(n)) S.mitarbeiterExtra.push(n);
+    S.mitarbeiter = n; await speichern(); zeige("start");
+  };
+}
+function renderMitarbeiter() { app.innerHTML = kopf("Mitarbeiter wechseln") + `<main>${mitarbeiterAuswahl("Mitarbeiter")}</main>`; mitarbeiterBinden(); }
+
+// ---- Start
+function renderStart() {
+  const mein = P.artikel.filter(istMeins);
+  const gez = new Set(stand().filter(s => !s.storniert).map(s => s.z.artikel_id));
+  const n = mein.filter(a => gez.has(a.id)).length;
+  const proz = mein.length ? Math.round(n / mein.length * 100) : 0;
+  const sp = stichprobenMeine(), spOffen = sp.filter(s => !stichprobeErledigt(s)).length;
+  const neu = neueSeitAbgabe(), letzte = S.abgaben[S.abgaben.length - 1];
+  app.innerHTML = `<header class="kopf"><h1>${esc(P.inventur.name)}</h1><button data-go="einstellungen" aria-label="Einstellungen">⚙ Mehr</button></header><main>
+    <div class="klein">Stichtag ${esc(P.inventur.stichtag.split("-").reverse().join("."))} · ${esc(P.inventur.code)}</div>
+    <div class="karte" style="flex-direction:row;gap:14px">
+      <div style="flex:1"><div class="label">Gerät</div><b>${esc(S.geraet.name)}</b></div>
+      <button class="btn" data-go="mitarbeiter" style="flex:1;flex-direction:column;align-items:flex-start;gap:0;min-height:0;padding:6px 10px"><span class="label">Mitarbeiter</span><b style="color:var(--text)">${esc(S.mitarbeiter)} ▾</b></button>
+    </div>
+    <div class="karte"><div class="klein">Mein Bereich: ${esc(bereichText())}</div>
+      <div class="zeile"><b>${n} von ${mein.length} Artikeln gezählt</b><b style="text-align:right;flex:none">${proz} %</b></div>
+      <div class="balken"><div style="width:${proz}%"></div></div></div>
+    <div class="kacheln">
+      <button class="kachel gross" data-go="scan"><b>Scannen</b><span>Barcode an den Artikel halten</span></button>
+      <button class="kachel" data-go="liste"><b>Suchen / Liste</b><span>Artikel ohne Barcode</span></button>
+      <button class="kachel" data-go="stichproben"><b>Stichproben</b><span>${spOffen ? `${spOffen} Kontrollzählung${spOffen > 1 ? "en" : ""} offen` : "keine offen"}</span></button>
+      <button class="kachel" id="neuArtikel"><b>Neuer Artikel</b><span>nicht in der Liste</span></button>
+      <button class="kachel" data-go="meine"><b>Meine Zählungen</b><span>ansehen, korrigieren</span></button>
+    </div>
+    <div class="karte"><div class="klein">${letzte ? `Letzte Abgabe ${uhr(letzte.zeit)}` : "Noch nichts abgegeben"} · ${neu.gesamt} neue Einträge seither</div>
+      <button class="btn o" data-go="abgabe">Ergebnis abgeben</button></div>
+  </main>`;
+  $("#neuArtikel").onclick = () => zeige("neu", { neuBarcode: "", fotosNeu: [], zurueck: "start" });
+}
+
+// ---- Liste / Suche
+function trefferListe() {
+  const w = normal(UI.suche).split(/\s+/).filter(Boolean);
+  const gez = {}; for (const s of stand()) if (!s.storniert) gez[s.z.artikel_id] = (gez[s.z.artikel_id] || 0) + 1;
+  const spIds = new Set(stichprobenMeine().filter(s => !stichprobeErledigt(s)).map(s => s.artikel_id));
+  let l = SUCH.filter(x => w.every(t => x.text.includes(t))).map(x => x.a);
+  if (UI.bereich === "mein") l = l.filter(istMeins);
+  if (UI.filter === "offen") l = l.filter(a => !gez[a.id]);
+  if (UI.filter === "gezaehlt") l = l.filter(a => gez[a.id]);
+  if (UI.filter === "mehrfach") l = l.filter(a => gez[a.id] > 1);
+  l.sort((a, b) => ((a.soll || 0) === 0) - ((b.soll || 0) === 0));
+  return { l, gez, spIds };
+}
+function renderListe() {
+  const zuordnen = UI.zuordnenCode;
+  app.innerHTML = kopf(zuordnen ? `Code ${zuordnen} zuordnen` : "Suchen / Liste") + `<main>
+    ${zuordnen ? `<div class="hinweis blau">Artikel antippen, zu dem der Code <b>${esc(zuordnen)}</b> gehört.</div>` : ""}
+    <input type="search" id="suche" placeholder="Suchen: z. B. thorn 35, Artikelnr." value="${esc(UI.suche)}" autocomplete="off">
+    <div class="chips">
+      <button class="chip ${UI.bereich === "mein" ? "an" : ""}" data-b="mein">Mein Bereich</button>
+      <button class="chip ${UI.bereich === "alle" ? "an" : ""}" data-b="alle">Alle Bereiche</button>
+      <span style="width:8px"></span>
+      ${[["alle", "Alle"], ["offen", "Nicht gezählt"], ["gezaehlt", "Gezählt"], ["mehrfach", "Mehrfach"]].map(([k, t]) => `<button class="chip ${UI.filter === k ? "an" : ""}" data-f="${k}">${t}</button>`).join("")}
+    </div>
+    <div id="treffer"></div></main>`;
+  const zeichne = () => {
+    const { l, gez, spIds } = trefferListe();
+    $("#treffer").innerHTML = `<div class="klein" style="margin-bottom:6px">${l.length} Artikel${l.length > MAX_TREFFER ? ` – die ersten ${MAX_TREFFER}, bitte Suche verfeinern` : ""}</div>
+      <div class="liste">${l.slice(0, MAX_TREFFER).map(a => {
+        const sym = spIds.has(a.id) ? `<span class="sym sp" title="Stichprobe offen">S</span>` : gez[a.id] > 1 ? `<span class="sym mehr" title="mehrfach gezählt">${gez[a.id]}×</span>` : gez[a.id] ? `<span class="sym ok" title="gezählt">✓</span>` : `<span class="sym leer" aria-hidden="true">·</span>`;
+        return `<button class="eintrag" data-a="${esc(a.id)}">${sym}<span class="t"><b>${esc(a.bezeichnung)}</b><small>${esc(a.id)}${a.artikelnr ? " · " + esc(a.artikelnr) : ""} · ${esc(a.warengruppe || a.bereich)}</small></span><span class="klein">${esc(a.einheit || "Stk")}</span></button>`;
+      }).join("") || `<div class="eintrag" style="cursor:default">Nichts gefunden.</div>`}</div>`;
+  };
+  zeichne();
+  const s = $("#suche"); s.oninput = () => { UI.suche = s.value; zeichne(); };
+  app.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { UI.bereich = b.dataset.b; renderListe(); });
+  app.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { UI.filter = b.dataset.f; renderListe(); });
+  $("#treffer").onclick = async e => {
+    const b = e.target.closest("[data-a]"); if (!b) return;
+    const a = ART[b.dataset.a];
+    if (zuordnen) {
+      S.barcode_zuordnungen.push({ uuid: uuid(), barcode: zuordnen, artikel_id: a.id, mitarbeiter: S.mitarbeiter, zeitpunkt: jetzt(), abg: null });
+      BC[zuordnen] = a.id; UI.zuordnenCode = null; await speichern(); toast(`Code ${zuordnen} → ${a.bezeichnung}`);
+      artikelOeffnen(a, "scan");
+    } else artikelOeffnen(a, "liste");
+  };
+}
+
+// ---- Scannen
+function renderScan() {
+  const kann = "BarcodeDetector" in window && navigator.mediaDevices && window.isSecureContext;
+  app.innerHTML = kopf("Scannen") + `<main>
+    ${kann ? `<video id="video" playsinline muted></video><div class="klein" id="scanInfo">Kamera wird gestartet …</div>
+      <button class="btn" id="licht">Taschenlampe</button>`
+      : `<div class="hinweis">Die Kamera-Erkennung geht in diesem Browser nicht (nötig: Chrome am Handy, App über https geöffnet). Code bitte eintippen oder über „Suchen / Liste“ gehen.</div>`}
+    <label class="klein" for="code">Code eintippen:</label>
+    <div class="zeile"><input type="search" id="code" inputmode="text" autocomplete="off" placeholder="Barcode oder Artikelnummer"><button class="btn p" id="codeOk" style="flex:none">Los</button></div>
+    <button class="btn" data-go="liste">Artikel ohne Barcode: Suchen / Liste</button></main>`;
+  $("#codeOk").onclick = () => { const c = $("#code").value.trim(); if (c) codeGefunden(c); };
+  $("#code").onkeydown = e => { if (e.key === "Enter") $("#codeOk").click(); };
+  if (kann) scanStart();
+}
+async function scanStart() {
+  try {
+    const formate = await BarcodeDetector.getSupportedFormats();
+    const det = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128", "code_39", "qr_code", "data_matrix", "upc_a", "upc_e", "itf"].filter(f => formate.includes(f)) });
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 } }, audio: false });
+    UI.scanStream = stream;
+    const v = $("#video"); if (!v) return scanStop();
+    v.srcObject = stream; await v.play();
+    $("#scanInfo").textContent = "Barcode ins Bild halten …";
+    const track = stream.getVideoTracks()[0];
+    $("#licht").onclick = async () => { try { UI.licht = !UI.licht; await track.applyConstraints({ advanced: [{ torch: UI.licht }] }); } catch { toast("Taschenlampe wird nicht unterstützt"); } };
+    const schleife = async () => {
+      if (UI.scanStream !== stream || UI.view !== "scan") return;
+      try { const r = await det.detect(v); if (r.length) { piep(); codeGefunden(r[0].rawValue.trim()); return; } } catch { /* weiter */ }
+      setTimeout(schleife, 180);
+    };
+    schleife();
+  } catch (e) {
+    const i = $("#scanInfo"); if (i) i.textContent = "Kamera nicht verfügbar: " + (e.message || e.name) + " – Code bitte eintippen.";
+  }
+}
+function scanStop() { if (UI.scanStream) { UI.scanStream.getTracks().forEach(t => t.stop()); UI.scanStream = null; } UI.licht = false; }
+function piep() {
+  try { navigator.vibrate && navigator.vibrate(120); const c = new AudioContext(), o = c.createOscillator(); o.frequency.value = 1800; o.connect(c.destination); o.start(); o.stop(c.currentTime + 0.12); } catch { /* egal */ }
+}
+function codeGefunden(code) {
+  scanStop();
+  let id = BC[code];
+  if (!id) { const n = normal(code); const a = P.artikel.find(x => x.artikelnr && normal(x.artikelnr) === n || x.id.toLowerCase() === n); if (a) id = a.id; }
+  if (id && ART[id]) return artikelOeffnen(ART[id], "scan");
+  zeige("unbekannt", { code });
+}
+function renderUnbekannt() {
+  app.innerHTML = kopf("Unbekannter Code", "scan") + `<main><div class="karte"><div class="label">Gescannt</div><div class="gross">${esc(UI.code)}</div>
+    <p class="klein" style="margin:0">Dieser Code ist in der Liste nicht bekannt.</p></div>
+    <button class="btn p" id="zuordnen">Bestehendem Artikel zuordnen</button>
+    <button class="btn" id="neuAnlegen">Neuen Artikel anlegen</button>
+    <button class="btn" data-go="scan">Abbrechen</button></main>`;
+  $("#zuordnen").onclick = () => zeige("liste", { zuordnenCode: UI.code, suche: "", bereich: "mein" });
+  $("#neuAnlegen").onclick = () => zeige("neu", { neuBarcode: UI.code, fotosNeu: [], zurueck: "scan" });
+}
+
+// ---- Artikel öffnen: Prüfungen (schon gezählt / außerhalb Bereich)
+function artikelOeffnen(a, zurueck) {
+  UI.zurueck = zurueck; UI.artikel = a;
+  const bisher = zaehlungenVon(a.id), ausserhalb = !istMeins(a);
+  if (bisher.length || ausserhalb) return zeige("pruefen", { ausserhalb });
+  mengeStarten({ modus: "zaehlung" });
+}
+function mengeStarten(m) { zeige("menge", { m: { ausserhalb: UI.ausserhalb ? 1 : 0, ...m }, eingabe: "0", fotosNeu: [] }); }
+function artikelKopf(a) {
+  return `<div class="karte"><div class="klein">${esc(a.id)}${a.artikelnr ? " · Art.-Nr. " + esc(a.artikelnr) : ""}</div>
+    <div class="gross">${esc(a.bezeichnung)}</div><div class="klein">${esc(a.standort)} · ${esc(a.warengruppe || a.bereich)}</div></div>`;
+}
+function renderPruefen() {
+  const a = UI.artikel, bisher = zaehlungenVon(a.id);
+  const zust = UI.ausserhalb ? zustaendig(a) : [];
+  app.innerHTML = kopf("Artikel", UI.zurueck) + `<main>${artikelKopf(a)}
+    ${bisher.map(s => `<div class="hinweis"><b>⚠ Bereits gezählt: ${mg(s.menge)} ${esc(a.einheit || "Stk")}</b><br>${esc(s.z.mitarbeiter)} · ${uhr(s.z.zeitpunkt)}${s.z.lagerplatz ? " · " + esc(s.z.lagerplatz) : ""}${s.korrigiert ? " · korrigiert" : ""}</div>`).join("")}
+    ${UI.ausserhalb ? `<div class="hinweis blau">Hinweis: Dieser Artikel gehört ${zust.length ? `zum Bereich von <b>${esc(zust.join(", "))}</b>` : "nicht zu deinem Bereich"}. Zählen ist trotzdem möglich – die Zählung wird markiert.</div>` : ""}
+    <div class="klein">Was möchtest du tun?</div>
+    ${bisher.length ? `<button class="btn p" id="dazu">Dazuzählen</button><div class="klein" style="margin-top:-6px">andere Stelle im Lager – Mengen werden addiert</div>
+      <button class="btn" id="korr">Korrigieren</button><div class="klein" style="margin-top:-6px">die Zählung war falsch – neue Menge ersetzt sie</div>
+      <button class="btn" id="kontr">Als Kontrollzählung</button><div class="klein" style="margin-top:-6px">nur zur Kontrolle – wird nicht addiert</div>`
+      : `<button class="btn p" id="dazu">Trotzdem zählen</button>`}
+    <button class="btn" data-go="${UI.zurueck}">Abbrechen</button></main>`;
+  $("#dazu").onclick = () => mengeStarten({ modus: "zaehlung" });
+  if (bisher.length) {
+    $("#korr").onclick = () => {
+      const s = bisher.length === 1 ? bisher[0] : waehleZaehlung(bisher); if (!s) return;
+      mengeStarten({ modus: "korrektur", bezug: s.letzte.uuid, alt: s.menge });
+    };
+    $("#kontr").onclick = () => mengeStarten({ modus: "stichprobe" });
+  }
+}
+function waehleZaehlung(liste) {
+  const t = liste.map((s, i) => `${i + 1}: ${mg(s.menge)} · ${s.z.mitarbeiter} · ${uhr(s.z.zeitpunkt)}${s.z.lagerplatz ? " · " + s.z.lagerplatz : ""}`).join("\n");
+  const n = parseInt(prompt("Welche Zählung korrigieren?\n" + t, "1"), 10);
+  return liste[n - 1] || null;
+}
+
+// ---- Menge eingeben
+function renderMenge() {
+  const a = UI.artikel, m = UI.m, eh = a.einheit || "Stk";
+  const titel = { zaehlung: "Menge eingeben", korrektur: "Zählung korrigieren", stichprobe: "Kontrollzählung" }[m.modus];
+  app.innerHTML = kopf(titel, UI.zurueck) + `<main>${artikelKopf(a)}
+    ${m.modus === "korrektur" ? `<div class="hinweis">Bisher: ${mg(m.alt)} ${esc(eh)} – die neue Menge ersetzt diese Zählung.</div>` : ""}
+    ${m.modus === "stichprobe" ? `<div class="hinweis blau">Kontrollzählung: bitte blind zählen. Wird nicht zur Menge addiert.</div>` : ""}
+    <div class="menge"><button class="pm" id="minus" aria-label="weniger">−</button><div class="wert" id="wert" aria-live="polite">${esc(UI.eingabe)}</div><span class="eh">${esc(eh)}</span><button class="pm" id="plus" aria-label="mehr">+</button></div>
+    <div class="tasten">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "⌫"].map(z => `<button data-t="${z}" aria-label="${z === "⌫" ? "Löschen" : z}">${z}</button>`).join("")}</div>
+    <input type="text" id="lagerplatz" placeholder="Lagerplatz (optional)" value="${esc(UI.letzterLagerplatz || "")}">
+    <input type="text" id="notiz" placeholder="Notiz (optional)">
+    <div id="fotoBereich">${fotoLeiste(UI.fotosNeu)}</div>
+    <button class="btn" id="foto">Foto aufnehmen${UI.fotosNeu.length ? ` (${UI.fotosNeu.length})` : ""}</button>
+    <button class="btn p" id="speichern" style="min-height:56px;font-size:18px">✓ Speichern</button></main>`;
+  const setze = w => { UI.eingabe = w; $("#wert").textContent = w; };
+  app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
+    const z = b.dataset.t, w = UI.eingabe;
+    if (z === "⌫") return setze(w.length > 1 ? w.slice(0, -1) : "0");
+    if (z === "," && w.includes(",")) return;
+    if (w.replace(",", "").length >= 9) return;
+    setze(w === "0" && z !== "," ? z : w + z);
+  });
+  $("#plus").onclick = () => setze(mg((zahl(UI.eingabe) || 0) + 1));
+  $("#minus").onclick = () => setze(mg(Math.max(0, (zahl(UI.eingabe) || 0) - 1)));
+  $("#foto").onclick = async () => { const f = await fotoAufnehmen(); if (f) { UI.fotosNeu.push(f); $("#fotoBereich").innerHTML = fotoLeiste(UI.fotosNeu); $("#foto").textContent = `Foto aufnehmen (${UI.fotosNeu.length})`; } };
+  $("#speichern").onclick = mengeSpeichern;
+}
+async function mengeSpeichern() {
+  const a = UI.artikel, m = UI.m, menge = zahl(UI.eingabe);
+  if (menge == null || menge < 0) return alert("Bitte eine gültige Menge eingeben.");
+  const vorher = zaehlungenVon(a.id).reduce((s, x) => s + (x.menge || 0), 0);
+  if (m.modus !== "stichprobe" && a.soll > 0 && menge > PLAUSI_FAKTOR * a.soll &&
+      !confirm(`${mg(menge)} ${a.einheit || "Stk"} ist sehr viel (mehr als das ${PLAUSI_FAKTOR}-fache der üblichen Menge).\n\nStimmt die Menge?`)) return;
+  if (m.modus === "zaehlung" && menge === 0 && !confirm("Menge 0 speichern (Artikel ist nicht vorhanden)?")) return;
+  if (m.modus === "stichprobe" && vorher > 0 && Math.abs(menge - vorher) > 1e-9 && m.stichprobe && !UI.fotosNeu.length) {
+    return alert("Die Kontrollzählung weicht von der Erstzählung auf diesem Handy ab.\nBitte ein Foto aufnehmen, dann speichern.");
+  }
+  const lagerplatz = $("#lagerplatz").value.trim(), notiz = $("#notiz").value.trim();
+  const z = { uuid: uuid(), artikel_id: m.neu_uuid ? null : a.id, neu_uuid: m.neu_uuid || null, menge, lagerplatz, mitarbeiter: S.mitarbeiter, zeitpunkt: jetzt(),
+    art: m.modus, bezug_uuid: m.bezug || null, ausserhalb: m.ausserhalb ? 1 : 0, notiz, stichprobe_uuid: m.stichprobe || null, abg: null };
+  S.zaehlungen.push(z);
+  await fotosSpeichern(UI.fotosNeu, "zaehlung", z.uuid);
+  await speichern();
+  UI.letzterLagerplatz = lagerplatz;
+  let text = `Gespeichert: ${mg(menge)} ${a.einheit || "Stk"} · ${a.bezeichnung}`;
+  if (m.modus === "stichprobe" && vorher > 0) text = Math.abs(menge - vorher) < 1e-9 ? "✅ Kontrolle stimmt überein" : `⚠ Abweichung: Erstzählung ${mg(vorher)}, Kontrolle ${mg(menge)}`;
+  toast(text);
+  zeige(m.stichprobe ? "stichproben" : UI.zurueck === "scan" ? "scan" : UI.zurueck);
+}
+
+// ---- Neuer Artikel
+function renderNeu() {
+  app.innerHTML = kopf("Neuer Artikel", UI.zurueck) + `<main>
+    <div class="hinweis blau">Nur für Artikel, die nicht in der Liste sind. Bitte vorher suchen!</div>
+    <label class="klein" for="nBez">Bezeichnung *</label><input type="text" id="nBez" placeholder="z. B. Thorn Leuchte IP65 35 W">
+    <div class="zeile"><div><label class="klein" for="nMenge">Menge *</label><input type="text" inputmode="decimal" id="nMenge" placeholder="0"></div>
+      <div><label class="klein" for="nEh">Einheit</label><select id="nEh">${EINHEITEN.map(e => `<option>${e}</option>`).join("")}</select></div></div>
+    <label class="klein" for="nBc">Barcode (optional)</label><input type="text" id="nBc" value="${esc(UI.neuBarcode || "")}">
+    <div class="zeile"><div><label class="klein" for="nPreis">Preis € (optional)</label><input type="text" inputmode="decimal" id="nPreis"></div>
+      <div><label class="klein" for="nLp">Lagerplatz</label><input type="text" id="nLp"></div></div>
+    <label class="klein" for="nNotiz">Notiz</label><input type="text" id="nNotiz">
+    <div id="fotoBereich">${fotoLeiste(UI.fotosNeu)}</div>
+    <button class="btn" id="foto">Foto aufnehmen * ${UI.fotosNeu.length ? `(${UI.fotosNeu.length})` : "(Pflicht)"}</button>
+    <button class="btn p" id="nOk" style="min-height:56px">✓ Neuen Artikel speichern</button></main>`;
+  $("#foto").onclick = async () => { const f = await fotoAufnehmen(); if (f) { UI.fotosNeu.push(f); $("#fotoBereich").innerHTML = fotoLeiste(UI.fotosNeu); $("#foto").textContent = `Foto aufnehmen * (${UI.fotosNeu.length})`; } };
+  $("#nOk").onclick = async () => {
+    const bez = $("#nBez").value.trim(), menge = zahl($("#nMenge").value);
+    if (!bez) return alert("Bitte eine Bezeichnung eingeben.");
+    if (menge == null || menge < 0) return alert("Bitte eine Menge eingeben.");
+    if (!UI.fotosNeu.length) return alert("Bei neuen Artikeln ist ein Foto Pflicht.");
+    const preis = zahl($("#nPreis").value);
+    S.neuZaehler = (S.neuZaehler || 0) + 1;
+    const kurz = (S.geraet.name.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(-6)) || "H";
+    const na = { uuid: uuid(), vorl_nr: `NEU-${kurz}-${String(S.neuZaehler).padStart(4, "0")}`, bezeichnung: bez, einheit: $("#nEh").value,
+      barcode: $("#nBc").value.trim() || null, preis, notiz: $("#nNotiz").value.trim(), mitarbeiter: S.mitarbeiter, zeitpunkt: jetzt(), abg: null };
+    S.neue_artikel.push(na);
+    S.zaehlungen.push({ uuid: uuid(), artikel_id: null, neu_uuid: na.uuid, menge, lagerplatz: $("#nLp").value.trim(), mitarbeiter: S.mitarbeiter,
+      zeitpunkt: na.zeitpunkt, art: "zaehlung", bezug_uuid: null, ausserhalb: 0, notiz: na.notiz, stichprobe_uuid: null, abg: null });
+    await fotosSpeichern(UI.fotosNeu, "neuer_artikel", na.uuid);
+    await speichern();
+    toast(`Neuer Artikel gespeichert: ${na.vorl_nr}`);
+    zeige(UI.zurueck === "scan" ? "scan" : "start");
+  };
+}
+
+// ---- Stichproben
+function renderStichproben() {
+  const l = stichprobenMeine();
+  app.innerHTML = kopf("Meine Stichproben") + `<main>
+    <div class="hinweis blau">Kontrollzählungen vom PC. Bitte blind zählen – die erste Zählung wird nicht angezeigt.</div>
+    <div class="liste">${l.map(s => { const a = ART[s.artikel_id] || { bezeichnung: s.artikel_id, id: s.artikel_id }; const ok = stichprobeErledigt(s);
+      return `<button class="eintrag" data-sp="${esc(s.uuid)}"><span class="sym ${ok ? "ok" : "sp"}">${ok ? "✓" : "S"}</span><span class="t"><b>${esc(a.bezeichnung)}</b><small>${esc(a.id)} · ${esc(a.warengruppe || a.bereich || "")}${ok ? " · erledigt" : ""}</small></span></button>`; }).join("")
+      || `<div class="eintrag" style="cursor:default">Keine Stichproben für dieses Gerät.</div>`}</div></main>`;
+  app.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => {
+    const s = l.find(x => x.uuid === b.dataset.sp), a = ART[s.artikel_id]; if (!a) return alert("Artikel nicht im Paket.");
+    if (stichprobeErledigt(s) && !confirm("Diese Stichprobe ist schon erledigt. Nochmals zählen?")) return;
+    UI.artikel = a; UI.zurueck = "stichproben"; UI.ausserhalb = false;
+    mengeStarten({ modus: "stichprobe", stichprobe: s.uuid });
+  });
+}
+
+// ---- Meine Zählungen
+function renderMeine() {
+  const st = stand().slice().reverse();
+  const kontr = S.zaehlungen.filter(z => z.art === "stichprobe").slice().reverse();
+  const na = Object.fromEntries(S.neue_artikel.map(n => [n.uuid, n]));
+  app.innerHTML = kopf("Meine Zählungen") + `<main>
+    <div class="klein">${st.length} Zählungen · ${kontr.length} Kontrollzählungen auf diesem Handy</div>
+    <div class="liste">${st.map(s => { const a = s.z.artikel_id ? ART[s.z.artikel_id] : null; const n = s.z.neu_uuid ? na[s.z.neu_uuid] : null;
+      const name = a ? a.bezeichnung : n ? `${n.bezeichnung} (${n.vorl_nr})` : "?"; const eh = a ? a.einheit : n ? n.einheit : "";
+      return `<button class="eintrag" data-z="${esc(s.z.uuid)}"><span class="sym ${s.storniert ? "leer" : "ok"}">${s.storniert ? "✕" : "✓"}</span><span class="t"><b>${esc(name)}</b>
+        <small>${s.storniert ? "storniert" : `${mg(s.menge)} ${esc(eh || "Stk")}`}${s.korrigiert && !s.storniert ? ` (korrigiert, ursprünglich ${mg(s.z.menge)})` : ""} · ${esc(s.z.mitarbeiter)} · ${uhr(s.z.zeitpunkt)}${s.z.lagerplatz ? " · " + esc(s.z.lagerplatz) : ""}${s.z.ausserhalb ? " · außerhalb Bereich" : ""}${s.z.abg ? " · abgegeben" : ""}</small></span></button>`; }).join("")
+      || `<div class="eintrag" style="cursor:default">Noch nichts gezählt.</div>`}</div>
+    ${kontr.length ? `<div class="label">Kontrollzählungen</div><div class="liste">${kontr.map(z => `<div class="eintrag" style="cursor:default"><span class="sym sp">S</span><span class="t"><b>${esc((ART[z.artikel_id] || {}).bezeichnung || z.artikel_id)}</b><small>${mg(z.menge)} · ${esc(z.mitarbeiter)} · ${uhr(z.zeitpunkt)}</small></span></div>`).join("")}</div>` : ""}
+  </main>`;
+  app.querySelectorAll("[data-z]").forEach(b => b.onclick = () => {
+    const s = stand().find(x => x.z.uuid === b.dataset.z); if (!s || s.storniert) return;
+    const a = s.z.artikel_id ? ART[s.z.artikel_id] : null;
+    const was = prompt(`Zählung ${mg(s.menge)}${s.z.lagerplatz ? " · " + s.z.lagerplatz : ""}\n\n1 = Menge korrigieren\n2 = Stornieren (war falsch / doppelt)\n\nBitte 1 oder 2 eingeben:`, "1");
+    if (was === "1") {
+      if (!a) { const n = na[s.z.neu_uuid]; UI.artikel = { id: n.vorl_nr, bezeichnung: n.bezeichnung, einheit: n.einheit, standort: "neuer Artikel", warengruppe: "", soll: 0 }; }
+      else UI.artikel = a;
+      UI.zurueck = "meine"; UI.ausserhalb = false;
+      mengeStarten({ modus: "korrektur", bezug: s.letzte.uuid, alt: s.menge, neu_uuid: s.z.neu_uuid });
+    } else if (was === "2") {
+      const grund = prompt("Grund für das Storno:", "doppelt gezählt"); if (grund === null) return;
+      S.zaehlungen.push({ uuid: uuid(), artikel_id: s.z.artikel_id, neu_uuid: s.z.neu_uuid, menge: 0, lagerplatz: "", mitarbeiter: S.mitarbeiter, zeitpunkt: jetzt(),
+        art: "storno", bezug_uuid: s.letzte.uuid, ausserhalb: 0, notiz: grund, stichprobe_uuid: null, abg: null });
+      speichern().then(() => { toast("Storniert"); renderMeine(); });
+    }
+  });
+}
+
+// ---- Abgabe
+function renderAbgabe() {
+  const n = neueSeitAbgabe(), letzte = S.abgaben[S.abgaben.length - 1];
+  const name = `${dateiname(S.geraet.name).replace(/ /g, "-")}_${jetzt().slice(0, 10)}_${jetzt().slice(11, 16).replace(":", "")}.ergebnis`;
+  app.innerHTML = kopf("Ergebnis abgeben") + `<main>
+    <div class="karte"><div class="label">Neu seit der letzten Abgabe${letzte ? ` (${uhr(letzte.zeit)})` : ""}</div>
+      <div>${n.zaehlungen} Zählungen</div><div>${n.korrekturen} Korrekturen / Stornos</div><div>${n.kontrollen} Kontrollzählungen</div>
+      <div>${n.neue} neue Artikel · ${n.barcodes} Code-Zuordnungen</div><div>${n.fotos} Fotos</div></div>
+    <div class="karte"><div class="label">Datei</div><b style="overflow-wrap:anywhere">${esc(name)}</b>
+      <div class="klein">→ in den Austauschordner: 02_Eingang / ${esc(S.geraet.name)} (z. B. über Google Drive teilen). Am PC dann „Eingang &amp; Einlesen“.</div></div>
+    <button class="btn o" id="abgeben" ${n.gesamt ? "" : "disabled"} style="min-height:56px">Ergebnis-Datei erstellen</button>
+    <div id="fertig"></div>
+    <div class="klein">Beliebig oft möglich – Zwischenstand oder Endstand. Nichts wird überschrieben; doppelt einlesen schadet nicht.</div>
+    <button class="btn" id="alles">Alles nochmal abgeben (komplett)</button>
+    ${S.abgaben.length ? `<div class="label">Bisherige Abgaben</div><div class="liste">${S.abgaben.slice().reverse().map(x => `<div class="eintrag" style="cursor:default"><span class="t"><b>${esc(x.datei)}</b><small>${uhr(x.zeit)} · ${x.anzahl} Einträge</small></span></div>`).join("")}</div>` : ""}
+  </main>`;
+  $("#abgeben").onclick = () => abgeben(name, false);
+  $("#alles").onclick = () => { if (confirm("Alle Einträge dieses Handys nochmals in eine Datei packen?")) abgeben(name, true); };
+}
+async function ergebnisErstellen(alles) {
+  const wahl = arr => arr.filter(x => alles || !x.abg);
+  const ohne = x => { const { abg, ...r } = x; return r; };
+  const zs = wahl(S.zaehlungen), na = wahl(S.neue_artikel), bz = wahl(S.barcode_zuordnungen), fo = wahl(S.fotos);
+  const daten = { format_version: FORMAT_VERSION, typ: "ergebnis", inventur_code: P.inventur.code, geraet: { id: S.geraet.id, name: S.geraet.name },
+    erstellt: jetzt(), zaehlungen: zs.map(ohne), neue_artikel: na.map(ohne), barcode_zuordnungen: bz.map(ohne), fotos: fo.map(ohne),
+    mitarbeiter: [...new Set(S.zaehlungen.map(z => z.mitarbeiter).filter(Boolean))] };
+  const eintraege = [{ name: "ergebnis.json", data: new TextEncoder().encode(JSON.stringify(daten, null, 1)) }];
+  for (const f of fo) { const b = await DB.get("fotos", f.uuid); if (b) eintraege.push({ name: "fotos/" + f.dateiname, data: new Uint8Array(await b.arrayBuffer()) }); }
+  return { blob: zipSchreiben(eintraege), listen: [zs, na, bz, fo], anzahl: zs.length + na.length + bz.length + fo.length };
+}
+async function abgeben(name, alles) {
+  const btn = $("#abgeben"); btn.disabled = true; btn.textContent = "Wird erstellt …";
+  try {
+    const { blob, listen, anzahl } = await ergebnisErstellen(alles);
+    const datei = new File([blob], name, { type: "application/octet-stream" });
+    const zeit = jetzt();
+    for (const l of listen) for (const x of l) if (!x.abg) x.abg = zeit;
+    S.abgaben.push({ zeit, datei: name, anzahl });
+    await speichern();
+    const url = URL.createObjectURL(blob);
+    const teilen = navigator.canShare && navigator.canShare({ files: [datei] });
+    const fertig = $("#fertig"); if (!fertig) { toast("Ergebnis-Datei erstellt – unter „Ergebnis abgeben“ teilen"); return; }
+    fertig.innerHTML = `<div class="hinweis gruen"><b>Datei erstellt (${(blob.size / 1048576).toFixed(1).replace(".", ",")} MB).</b><br>Jetzt in den Austauschordner bringen:</div>
+      ${teilen ? `<button class="btn p" id="teilen">Teilen … (Google Drive, E-Mail)</button>` : ""}
+      <a class="btn" href="${url}" download="${esc(name)}">Herunterladen (Ordner „Downloads“)</a>`;
+    UI.letzteDatei = { datei, url, name };
+    if (teilen) $("#teilen").onclick = async () => { try { await navigator.share({ files: [datei], title: name }); } catch (e) { if (e.name !== "AbortError") alert("Teilen ging nicht: " + e.message); } };
+    if (btn) btn.textContent = "Abgegeben ✓";
+  } catch (e) { alert("Fehler beim Erstellen: " + e.message); if (btn) { btn.disabled = false; btn.textContent = "Ergebnis-Datei erstellen"; } }
+}
+
+// ---- Einstellungen
+function renderEinstellungen() {
+  const n = neueSeitAbgabe();
+  app.innerHTML = kopf("Mehr") + `<main>
+    <div class="karte"><div class="label">Inventur</div><b>${esc(P.inventur.name)} · ${esc(P.inventur.code)}</b>
+      <div class="klein">${P.artikel.length} Artikel · Paket vom ${esc(uhr(P.erstellt))}</div>
+      <button class="btn" id="paketNeu">Neues Inventurpaket laden</button>
+      <div class="klein">Gleiche Inventur: Zählungen bleiben erhalten (z. B. neue Stichproben vom PC).</div></div>
+    <div class="karte"><div class="label">Gerät</div><b>${esc(S.geraet.name)}</b><div class="klein">Bereich: ${esc(bereichText())}</div>
+      <button class="btn" id="geraetAendern">Gerät ändern</button></div>
+    <div class="karte"><div class="label">Speicher</div>
+      <div class="klein">${S.zaehlungen.length} Einträge, ${S.fotos.length} Fotos auf diesem Handy · ${n.gesamt} noch nicht abgegeben</div>
+      <button class="btn r" id="loeschen">Alle Daten auf diesem Handy löschen</button></div>
+    <div class="klein">Zähl-App · Format ${FORMAT_VERSION} · alles wird nur auf diesem Handy gespeichert, bis es abgegeben wird.</div></main>`;
+  $("#paketNeu").onclick = paketWaehlen;
+  $("#geraetAendern").onclick = async () => {
+    if (S.zaehlungen.length && !confirm("Auf diesem Handy gibt es schon Zählungen. Trotzdem das Gerät ändern? (Bisherige Zählungen bleiben unter dem neuen Namen.)")) return;
+    S.geraet = null; await speichern(); render();
+  };
+  $("#loeschen").onclick = async () => {
+    const offen = neueSeitAbgabe().gesamt;
+    const w = prompt((offen ? `ACHTUNG: ${offen} Einträge sind noch NICHT abgegeben!\n\n` : "") + "Zum Löschen bitte LÖSCHEN eintippen:");
+    if (w !== "LÖSCHEN") return;
+    S = leererZustand(); P = null; await DB.clear("fotos"); await DB.del("kv", "paket"); await speichern(); paketVorbereiten(); render();
+  };
+}
+
+// ---------------------------------------------------------------- Start
+(async function () {
+  try {
+    await DB.open();
+    S = (await DB.get("kv", "zustand")) || leererZustand();
+    P = (await DB.get("kv", "paket")) || null;
+    paketVorbereiten();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    render();
+  } catch (e) {
+    app.innerHTML = `<main><div class="hinweis rot">Die App kann hier nichts speichern (${esc(e.message || e)}). Bitte in Chrome öffnen.</div></main>`;
+  }
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+window.__test = { get S() { return S; }, get P() { return P; }, UI, render, paketUebernehmen, ergebnisErstellen, zipLesen, zipSchreiben, speichern, stand, ART: () => ART };
+</script>
+</body>
+</html>
