@@ -266,8 +266,8 @@ function mitarbeiterListe() {
 }
 
 // ---------------------------------------------------------------- Paket laden
-async function paketAusDatei(file) {
-  const u8 = new Uint8Array(await file.arrayBuffer());
+async function paketAusDatei(file) { return paketAusBytes(new Uint8Array(await file.arrayBuffer())); }
+async function paketAusBytes(u8) {
   let daten;
   if (u8[0] === 0x50 && u8[1] === 0x4b) {
     const z = await zipLesen(u8);
@@ -288,6 +288,110 @@ async function paketUebernehmen(daten) {
   P = daten; await DB.put("kv", "paket", P); paketVorbereiten(); await speichern();
   return true;
 }
+
+// ---------------------------------------------------------------- GitHub-Austausch (privates Repository)
+// Einrichtung über Link vom PC: …/inventur-handy/#e=<base64url {r: repo, t: token, c: inventur-code}>
+const GH_TEIL_MAX = 8 * 1024 * 1024;   // eine Abgabe-Datei höchstens ~8 MB, sonst in Teile aufteilen
+function einrichtungAusLink() {
+  const m = location.hash.match(/[#&]e=([A-Za-z0-9_-]+)/);
+  if (!m) return null;
+  history.replaceState(null, "", location.pathname + location.search);   // Schlüssel nicht in der Adresszeile lassen
+  try {
+    const b = m[1].replace(/-/g, "+").replace(/_/g, "/");
+    const txt = new TextDecoder().decode(Uint8Array.from(atob(b + "===".slice((b.length + 3) % 4)), c => c.charCodeAt(0)));
+    const e = JSON.parse(txt);
+    if (!e.r || !e.t || !e.c) throw new Error("unvollständig");
+    return { repo: e.r, token: e.t, code: e.c };
+  } catch (e) { alert("Der Einrichtungs-Link ist beschädigt (" + e.message + "). Bitte den Link am PC neu kopieren."); return null; }
+}
+function ghPfad(p) { return p.split("/").map(encodeURIComponent).join("/"); }
+async function ghAnfrage(methode, pfad, body, accept) {
+  const a = S.austausch; if (!a) throw new Error("GitHub-Austausch ist nicht eingerichtet");
+  let r;
+  try {
+    r = await fetch(`https://api.github.com/repos/${a.repo}/contents/${ghPfad(pfad)}`, { method: methode, cache: "no-store",
+      headers: { Authorization: `Bearer ${a.token}`, Accept: accept || "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+        ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  } catch (e) { const f = new Error("Kein Netz – GitHub ist nicht erreichbar."); f.netz = true; throw f; }
+  if (!r.ok) {
+    let msg = ""; try { msg = (await r.json()).message || ""; } catch (e) { /* leer */ }
+    const f = new Error(r.status === 401 ? "Der Zugangsschlüssel ist ungültig oder abgelaufen – bitte am PC einen neuen Einrichtungs-Link holen."
+      : r.status === 404 ? "Nicht gefunden auf GitHub (" + pfad + "). Wurde am PC schon „Paket an Handys senden“ gedrückt?"
+      : r.status === 403 ? "Kein Zugriff (Schlüssel ohne Schreibrecht?) " + msg : `GitHub-Fehler ${r.status}: ${msg}`);
+    f.status = r.status; throw f;
+  }
+  return r;
+}
+async function paketVonGitHub() {
+  const r = await ghAnfrage("GET", `${S.austausch.code}/verteilung/paket.inventur`, null, "application/vnd.github.raw+json");
+  const d = await paketAusBytes(new Uint8Array(await r.arrayBuffer()));
+  if (d.inventur.code !== S.austausch.code) throw new Error(`Das Paket gehört zur Inventur ${d.inventur.code}, eingerichtet ist ${S.austausch.code}.`);
+  return d;
+}
+async function paketLadenGitHub() {
+  try { toast("Paket wird geladen …"); const d = await paketVonGitHub(); if (await paketUebernehmen(d)) { toast(`Paket geladen: ${d.artikel.length} Artikel`); render(); } }
+  catch (e) { alert("Das Paket konnte nicht geladen werden:\n" + e.message); }
+}
+function blobBase64(blob) {
+  return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",", 2)[1]); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); });
+}
+async function ghHochladen(pfad, blob, nachricht) {
+  const content = await blobBase64(blob);
+  for (let v = 0; ; v++) {
+    try { return await ghAnfrage("PUT", pfad, { message: nachricht, content }); }
+    catch (e) {
+      if (e.status === 422 && /sha/i.test(e.message)) { pfad = pfad.replace(/(\.ergebnis)$/, `_${uuid().slice(0, 4)}$1`); continue; } // Name schon vergeben
+      if ((e.status === 409 || e.status === 422) && v < 5) { await new Promise(r => setTimeout(r, 1000 + v * 1500)); continue; } // gleichzeitig hochgeladen
+      throw e;
+    }
+  }
+}
+// Abgabe in Teile zerlegen: 1. Teil alle Zählungen/neuen Artikel/Zuordnungen + Fotos, weitere Teile nur Fotos (je ≤ GH_TEIL_MAX)
+async function teilpakete(alles) {
+  const wahl = arr => arr.filter(x => alles || !x.abg);
+  const fo = wahl(S.fotos), teile = [{ zs: wahl(S.zaehlungen), na: wahl(S.neue_artikel), bz: wahl(S.barcode_zuordnungen), fo: [] }];
+  let groesse = 0;
+  for (const f of fo) {
+    const b = await DB.get("fotos", f.uuid); const n = b ? b.size : 0;
+    if (teile[teile.length - 1].fo.length && groesse + n > GH_TEIL_MAX) { teile.push({ zs: [], na: [], bz: [], fo: [] }); groesse = 0; }
+    teile[teile.length - 1].fo.push(f); groesse += n;
+  }
+  return teile;
+}
+let HOCHLADEN_LAEUFT = false;
+async function hochladen(alles, still) {
+  if (HOCHLADEN_LAEUFT) return false;
+  HOCHLADEN_LAEUFT = true;
+  try {
+    const teile = (await teilpakete(alles)).filter(t => t.zs.length + t.na.length + t.bz.length + t.fo.length);
+    const basis = `${dateiname(S.geraet.name).replace(/ /g, "-")}_${jetzt().slice(0, 10)}_${jetzt().slice(11, 19).replace(/:/g, "")}`;
+    let nr = 0, anzahlGes = 0;
+    for (const t of teile) {
+      nr++;
+      const name = basis + (teile.length > 1 ? `_Teil${nr}von${teile.length}` : "") + ".ergebnis";
+      if (!still) { const b = $("#hochladen"); if (b) b.textContent = teile.length > 1 ? `Wird hochgeladen … Teil ${nr} von ${teile.length}` : "Wird hochgeladen …"; }
+      const { blob, listen, anzahl } = await ergebnisErstellen(alles, t);
+      await ghHochladen(`${S.austausch.code}/eingang/${dateiname(S.geraet.name)}/${name}`, blob, `Abgabe ${S.geraet.name} (${anzahl} Einträge)`);
+      const zeit = jetzt();
+      for (const l of listen) for (const x of l) if (!x.abg) x.abg = zeit;
+      S.abgaben.push({ zeit, datei: name, anzahl, github: true }); anzahlGes += anzahl;
+      await speichern();
+    }
+    S.wartet = false; await speichern();
+    if (!still || anzahlGes) toast(anzahlGes ? `✓ Hochgeladen: ${anzahlGes} Einträge` : "Nichts Neues zum Hochladen");
+    return true;
+  } catch (e) {
+    S.wartet = true; await speichern();
+    if (!still) alert(e.netz ? "Kein Netz. Die Abgabe wartet und wird automatisch hochgeladen, sobald wieder Internet da ist.\n\n(Die Zählungen sind sicher auf dem Handy gespeichert.)" : "Hochladen ging nicht:\n" + e.message);
+    return false;
+  } finally { HOCHLADEN_LAEUFT = false; if (!still || ["start", "abgabe"].includes(UI.view)) render(); }
+}
+// Warteschlange: wartende Abgabe bei Netz automatisch nachholen
+async function warteschlange() {
+  if (S && P && S.austausch && S.wartet && navigator.onLine && neueSeitAbgabe().gesamt) await hochladen(false, true);
+}
+window.addEventListener("online", () => warteschlange());
+setInterval(() => warteschlange(), 60000);
 
 // ---------------------------------------------------------------- Fotos
 async function fotoAufnehmen() {
@@ -343,8 +447,14 @@ app.addEventListener("click", e => {
 function renderEinrichtung() {
   const schritt = !P ? 1 : !S.geraet ? 2 : 3;
   let inhalt = "";
-  if (schritt === 1) {
+  if (schritt === 1 && S.austausch) {
     inhalt = `<div class="karte"><div class="label">Schritt 1 von 3</div><div class="gross">Inventurpaket laden</div>
+      <div class="hinweis blau">Eingerichtet für Inventur <b>${esc(S.austausch.code)}</b> – das Paket kommt direkt vom PC (Internet nötig).</div>
+      <button class="btn p" id="paketGitHub">Inventurpaket laden</button>
+      <button class="btn" id="paketWaehlen">stattdessen Paket-Datei auswählen</button></div>`;
+  } else if (schritt === 1) {
+    inhalt = `<div class="karte"><div class="label">Schritt 1 von 3</div><div class="gross">Inventurpaket laden</div>
+      <div class="hinweis blau">Am einfachsten: am PC unter <b>Inventur &amp; Geräte → Einrichtungs-Link / QR-Code</b> den QR-Code mit der Handy-Kamera scannen oder den Link öffnen.</div>
       <p class="klein" style="margin:0">Am PC im Programm „Inventur“ unter <b>Inventur &amp; Geräte → Inventurpaket für Handy-App erzeugen</b>. Die Datei (…inventur) aufs Handy bringen (Google Drive, E-Mail oder USB) und hier auswählen.</p>
       <button class="btn p" id="paketWaehlen">Paket-Datei auswählen</button></div>`;
   } else if (schritt === 2) {
@@ -358,7 +468,7 @@ function renderEinrichtung() {
     inhalt = mitarbeiterAuswahl("Schritt 3 von 3");
   }
   app.innerHTML = `<header class="kopf"><h1>Inventur – Zähl-App einrichten</h1></header><main>${inhalt}</main>`;
-  if (schritt === 1) $("#paketWaehlen").onclick = paketWaehlen;
+  if (schritt === 1) { $("#paketWaehlen").onclick = paketWaehlen; if ($("#paketGitHub")) $("#paketGitHub").onclick = paketLadenGitHub; }
   if (schritt === 2) {
     app.querySelectorAll("[data-geraet]").forEach(b => b.onclick = async () => { const g = P.geraete[+b.dataset.geraet]; S.geraet = { id: g.id, name: g.name }; await speichern(); render(); });
     $("#geraetOk").onclick = async () => { const n = $("#geraetNeu").value.trim(); if (!n) return alert("Bitte einen Gerätenamen eingeben."); S.geraet = { id: uuid(), name: n }; await speichern(); render(); };
@@ -415,7 +525,7 @@ function renderStart() {
       <button class="kachel" id="neuArtikel"><b>Neuer Artikel</b><span>nicht in der Liste</span></button>
       <button class="kachel" data-go="meine"><b>Meine Zählungen</b><span>ansehen, korrigieren</span></button>
     </div>
-    <div class="karte"><div class="klein">${letzte ? `Letzte Abgabe ${uhr(letzte.zeit)}` : "Noch nichts abgegeben"} · ${neu.gesamt} neue Einträge seither</div>
+    <div class="karte">${S.wartet && neu.gesamt ? `<div class="hinweis">⏳ Abgabe wartet auf Internet – wird automatisch hochgeladen.</div>` : ""}<div class="klein">${letzte ? `Letzte Abgabe ${uhr(letzte.zeit)}` : "Noch nichts abgegeben"} · ${neu.gesamt} neue Einträge seither</div>
       <button class="btn o" data-go="abgabe">Ergebnis abgeben</button></div>
   </main>`;
   $("#neuArtikel").onclick = () => zeige("neu", { neuBarcode: "", fotosNeu: [], zurueck: "start" });
@@ -705,21 +815,29 @@ function renderAbgabe() {
     <div class="karte"><div class="label">Neu seit der letzten Abgabe${letzte ? ` (${uhr(letzte.zeit)})` : ""}</div>
       <div>${n.zaehlungen} Zählungen</div><div>${n.korrekturen} Korrekturen / Stornos</div><div>${n.kontrollen} Kontrollzählungen</div>
       <div>${n.neue} neue Artikel · ${n.barcodes} Code-Zuordnungen</div><div>${n.fotos} Fotos</div></div>
+    ${S.austausch ? `<button class="btn o" id="hochladen" ${n.gesamt && !HOCHLADEN_LAEUFT ? "" : "disabled"} style="min-height:56px">${HOCHLADEN_LAEUFT ? "Wird hochgeladen …" : "☁ Hochladen zum PC"}</button>
+      ${S.wartet && n.gesamt ? `<div class="hinweis">⏳ Wartet auf Internet – wird automatisch hochgeladen, sobald Netz da ist.</div>` : ""}
+      <div class="klein">Geht direkt an den PC (GitHub, Inventur ${esc(S.austausch.code)}). Am PC: „Eingang &amp; Einlesen → Ergebnisse abholen“.</div>
+      <details><summary class="klein">Ausweichweg: als Datei abgeben</summary>` : ""}
     <div class="karte"><div class="label">Datei</div><b style="overflow-wrap:anywhere">${esc(name)}</b>
       <div class="klein">→ in den Austauschordner: 02_Eingang / ${esc(S.geraet.name)} (z. B. über Google Drive teilen). Am PC dann „Eingang &amp; Einlesen“.</div></div>
-    <button class="btn o" id="abgeben" ${n.gesamt ? "" : "disabled"} style="min-height:56px">Ergebnis-Datei erstellen</button>
-    <div id="fertig"></div>
+    <button class="btn ${S.austausch ? "" : "o"}" id="abgeben" ${n.gesamt ? "" : "disabled"} style="min-height:56px">Ergebnis-Datei erstellen</button>
+    <div id="fertig"></div>${S.austausch ? "</details>" : ""}
     <div class="klein">Beliebig oft möglich – Zwischenstand oder Endstand. Nichts wird überschrieben; doppelt einlesen schadet nicht.</div>
     <button class="btn" id="alles">Alles nochmal abgeben (komplett)</button>
     ${S.abgaben.length ? `<div class="label">Bisherige Abgaben</div><div class="liste">${S.abgaben.slice().reverse().map(x => `<div class="eintrag" style="cursor:default"><span class="t"><b>${esc(x.datei)}</b><small>${uhr(x.zeit)} · ${x.anzahl} Einträge</small></span></div>`).join("")}</div>` : ""}
   </main>`;
   $("#abgeben").onclick = () => abgeben(name, false);
-  $("#alles").onclick = () => { if (confirm("Alle Einträge dieses Handys nochmals in eine Datei packen?")) abgeben(name, true); };
+  if ($("#hochladen")) $("#hochladen").onclick = () => hochladen(false, false);
+  $("#alles").onclick = () => {
+    if (!confirm("Alle Einträge dieses Handys nochmals abgeben (komplett)?")) return;
+    if (S.austausch) hochladen(true, false); else abgeben(name, true);
+  };
 }
-async function ergebnisErstellen(alles) {
+async function ergebnisErstellen(alles, teil) {
   const wahl = arr => arr.filter(x => alles || !x.abg);
   const ohne = x => { const { abg, ...r } = x; return r; };
-  const zs = wahl(S.zaehlungen), na = wahl(S.neue_artikel), bz = wahl(S.barcode_zuordnungen), fo = wahl(S.fotos);
+  const zs = teil ? teil.zs : wahl(S.zaehlungen), na = teil ? teil.na : wahl(S.neue_artikel), bz = teil ? teil.bz : wahl(S.barcode_zuordnungen), fo = teil ? teil.fo : wahl(S.fotos);
   const daten = { format_version: FORMAT_VERSION, typ: "ergebnis", inventur_code: P.inventur.code, geraet: { id: S.geraet.id, name: S.geraet.name },
     erstellt: jetzt(), zaehlungen: zs.map(ohne), neue_artikel: na.map(ohne), barcode_zuordnungen: bz.map(ohne), fotos: fo.map(ohne),
     mitarbeiter: [...new Set(S.zaehlungen.map(z => z.mitarbeiter).filter(Boolean))] };
@@ -754,15 +872,18 @@ function renderEinstellungen() {
   app.innerHTML = kopf("Mehr") + `<main>
     <div class="karte"><div class="label">Inventur</div><b>${esc(P.inventur.name)} · ${esc(P.inventur.code)}</b>
       <div class="klein">${P.artikel.length} Artikel · Paket vom ${esc(uhr(P.erstellt))}</div>
-      <button class="btn" id="paketNeu">Neues Inventurpaket laden</button>
+      ${S.austausch ? `<button class="btn p" id="paketGitHub">Paket neu laden (vom PC)</button>` : ""}
+      <button class="btn" id="paketNeu">${S.austausch ? "Paket aus Datei laden" : "Neues Inventurpaket laden"}</button>
       <div class="klein">Gleiche Inventur: Zählungen bleiben erhalten (z. B. neue Stichproben vom PC).</div></div>
     <div class="karte"><div class="label">Gerät</div><b>${esc(S.geraet.name)}</b><div class="klein">Bereich: ${esc(bereichText())}</div>
       <button class="btn" id="geraetAendern">Gerät ändern</button></div>
     <div class="karte"><div class="label">Speicher</div>
       <div class="klein">${S.zaehlungen.length} Einträge, ${S.fotos.length} Fotos auf diesem Handy · ${n.gesamt} noch nicht abgegeben</div>
       <button class="btn r" id="loeschen">Alle Daten auf diesem Handy löschen</button></div>
+    <div class="karte"><div class="label">Austausch</div><div class="klein">${S.austausch ? `GitHub · ${esc(S.austausch.repo)} · Inventur ${esc(S.austausch.code)}` : "Datei (Teilen / Download)"}</div></div>
     <div class="klein">Zähl-App · Format ${FORMAT_VERSION} · alles wird nur auf diesem Handy gespeichert, bis es abgegeben wird.</div></main>`;
   $("#paketNeu").onclick = paketWaehlen;
+  if ($("#paketGitHub")) $("#paketGitHub").onclick = paketLadenGitHub;
   $("#geraetAendern").onclick = async () => {
     if (S.zaehlungen.length && !confirm("Auf diesem Handy gibt es schon Zählungen. Trotzdem das Gerät ändern? (Bisherige Zählungen bleiben unter dem neuen Namen.)")) return;
     S.geraet = null; await speichern(); render();
@@ -782,6 +903,13 @@ function renderEinstellungen() {
     S = (await DB.get("kv", "zustand")) || leererZustand();
     P = (await DB.get("kv", "paket")) || null;
     paketVorbereiten();
+    const ein = einrichtungAusLink();
+    if (ein) {
+      S.austausch = ein; await speichern();
+      if (!P || P.inventur.code !== ein.code) { render(); await paketLadenGitHub(); }
+      else toast("Austausch eingerichtet ✓");
+    }
+    setTimeout(() => warteschlange(), 3000);
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     render();
   } catch (e) {
@@ -789,7 +917,7 @@ function renderEinstellungen() {
   }
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
-window.__test = { get S() { return S; }, get P() { return P; }, UI, render, paketUebernehmen, ergebnisErstellen, zipLesen, zipSchreiben, speichern, stand, ART: () => ART };
+window.__test = { get S() { return S; }, get P() { return P; }, UI, render, paketUebernehmen, ergebnisErstellen, hochladen, teilpakete, paketLadenGitHub, zipLesen, zipSchreiben, speichern, stand, ART: () => ART };
 </script>
 </body>
 </html>
