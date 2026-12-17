@@ -8,20 +8,21 @@ auf dem Handy gespeichert, bis sie abgegeben werden.
 Der Ordner Handy-App enthält nur das Programm, keine Firmendaten. Die Artikel kommen erst
 über das Inventurpaket vom PC aufs Handy.
 
-VORAUSSETZUNG (einmalig)
-Die Dateien dieses Ordners müssen auf einer https-Webseite liegen (z. B. Firmen-Webspace
-oder GitHub Pages). Nur über https funktionieren Kamera-Scan und Offline-Betrieb.
+ADRESSE DER APP
+https://etech-infra.github.io/inventur-handy/   (GitHub Pages, https)
 
-1. AM PC: INVENTURPAKET ERZEUGEN
-   Programm Inventur → Inventur & Geräte → Geräte anlegen (z. B. „Handy Lager 1“) und
-   Zählbereiche zuteilen → „Inventurpaket für Handy-App erzeugen“.
-   Die Datei (…inventur) landet in 01_Verteilung. Aufs Handy bringen: Google Drive,
-   E-Mail an sich selbst oder USB-Kabel.
+1. AM PC (einmalig je Inventur)
+   Programm Inventur → Einstellungen → GitHub-Austausch: Repository eTech-infra/inventur-daten
+   und Zugangsschlüssel eintragen → „Speichern + prüfen“.
+   Inventur & Geräte → Geräte und Zählbereiche anlegen → „☁ Paket an Handys senden“.
+   Nach jeder Änderung (Geräte, Bereiche, Stichproben) erneut „Paket an Handys senden“.
 
 2. AM HANDY EINRICHTEN (je Handy einmal, mit Internet)
-   - Link in Chrome öffnen → Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.
-   - App öffnen → „Paket-Datei auswählen“ → die …inventur-Datei wählen.
-   - Gerät wählen (z. B. Handy Lager 1) → Mitarbeiter wählen.
+   - Am PC: Inventur & Geräte → „🔗 Einrichtungs-Link / QR-Code für Handys“.
+   - QR-Code mit der Handy-Kamera scannen (oder Link per WhatsApp/E-Mail schicken) → öffnet sich in Chrome.
+   - Die App lädt das Inventurpaket selbst. Gerät wählen → Mitarbeiter wählen.
+   - Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.
+   Der Link enthält den Zugangsschlüssel: nur an Mitarbeiter geben, nicht öffentlich posten.
 
 3. ZÄHLEN (auch ohne Internet)
    - Scannen (Kamera) oder Code eintippen; Artikel ohne Barcode über „Suchen / Liste“.
@@ -33,17 +34,24 @@ oder GitHub Pages). Nur über https funktionieren Kamera-Scan und Offline-Betrie
    - Fehler korrigieren: „Meine Zählungen“ → antippen → korrigieren oder stornieren.
 
 4. ABGEBEN (beliebig oft: Zwischenstand oder Endstand)
-   - „Ergebnis abgeben“ → „Ergebnis-Datei erstellen“ → „Teilen …“ → Google Drive
-     (Ordner <Inventur-Code>/02_Eingang/<Gerät>) oder per E-Mail an den Inventurleiter.
-   - Alternativ „Herunterladen“ (Ordner Downloads) und per Kabel auf den PC.
+   - „Ergebnis abgeben“ → „☁ Hochladen zum PC“. Große Abgaben (viele Fotos) werden
+     automatisch in Teile zerlegt.
+   - Kein Netz? Die Abgabe wartet („⏳ wartet auf Internet“) und wird automatisch
+     hochgeladen, sobald wieder Netz da ist. Die Zählungen bleiben sicher am Handy.
+   - Ausweichweg: „als Datei abgeben“ → Teilen (Google Drive / E-Mail) oder Herunterladen.
 
 5. AM PC EINLESEN
-   Programm Inventur → Eingang & Einlesen → „Markierte einlesen“ bzw. „Datei wählen …“.
+   Programm Inventur → Eingang & Einlesen → „☁ Ergebnisse von GitHub abholen + einlesen“.
+   Dateien vom Ausweichweg: „Datei importieren …“.
    Doppelt einlesen schadet nicht (bekannte Einträge werden übersprungen).
+
+HANDY VERLOREN?
+   Auf github.com den Zugangsschlüssel löschen, einen neuen erzeugen, am PC in den
+   Einstellungen eintragen und den anderen Handys den neuen Einrichtungs-Link geben.
 
 WICHTIG
 - Die App vor dem 31.12. auf jedem Handy einmal mit Internet öffnen (damit sie offline geht).
 - Handy-Daten nicht löschen und Browserdaten von Chrome nicht leeren, solange nicht alles
   abgegeben ist.
-- Neues Paket (z. B. neue Stichproben) derselben Inventur: „⚙ Mehr“ → „Neues Inventurpaket
-  laden“ – die Zählungen bleiben erhalten.
+- Neues Paket (z. B. neue Stichproben) derselben Inventur: „⚙ Mehr“ → „Paket neu laden
+  (vom PC)“ – die Zählungen bleiben erhalten.
