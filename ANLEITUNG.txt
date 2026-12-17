@@ -1,0 +1,49 @@
+INVENTUR – ZÄHL-APP AM HANDY
+============================
+
+Was ist das?
+Eine Web-App: Sie läuft im Browser (Chrome) am Handy, lässt sich wie eine App auf den
+Startbildschirm legen und funktioniert danach auch OHNE Internet. Alle Zählungen bleiben
+auf dem Handy gespeichert, bis sie abgegeben werden.
+Der Ordner Handy-App enthält nur das Programm, keine Firmendaten. Die Artikel kommen erst
+über das Inventurpaket vom PC aufs Handy.
+
+VORAUSSETZUNG (einmalig)
+Die Dateien dieses Ordners müssen auf einer https-Webseite liegen (z. B. Firmen-Webspace
+oder GitHub Pages). Nur über https funktionieren Kamera-Scan und Offline-Betrieb.
+
+1. AM PC: INVENTURPAKET ERZEUGEN
+   Programm Inventur → Inventur & Geräte → Geräte anlegen (z. B. „Handy Lager 1“) und
+   Zählbereiche zuteilen → „Inventurpaket für Handy-App erzeugen“.
+   Die Datei (…inventur) landet in 01_Verteilung. Aufs Handy bringen: Google Drive,
+   E-Mail an sich selbst oder USB-Kabel.
+
+2. AM HANDY EINRICHTEN (je Handy einmal, mit Internet)
+   - Link in Chrome öffnen → Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.
+   - App öffnen → „Paket-Datei auswählen“ → die …inventur-Datei wählen.
+   - Gerät wählen (z. B. Handy Lager 1) → Mitarbeiter wählen.
+
+3. ZÄHLEN (auch ohne Internet)
+   - Scannen (Kamera) oder Code eintippen; Artikel ohne Barcode über „Suchen / Liste“.
+   - Menge eingeben, optional Lagerplatz, Notiz, Foto → Speichern.
+   - Schon gezählt? → Dazuzählen / Korrigieren / Als Kontrollzählung.
+   - Artikel aus fremdem Bereich: Hinweis, Zählen trotzdem möglich (wird markiert).
+   - Unbekannter Code → bestehendem Artikel zuordnen oder neuen Artikel anlegen (Foto Pflicht).
+   - Stichproben vom PC: Kachel „Stichproben“ (blind zählen).
+   - Fehler korrigieren: „Meine Zählungen“ → antippen → korrigieren oder stornieren.
+
+4. ABGEBEN (beliebig oft: Zwischenstand oder Endstand)
+   - „Ergebnis abgeben“ → „Ergebnis-Datei erstellen“ → „Teilen …“ → Google Drive
+     (Ordner <Inventur-Code>/02_Eingang/<Gerät>) oder per E-Mail an den Inventurleiter.
+   - Alternativ „Herunterladen“ (Ordner Downloads) und per Kabel auf den PC.
+
+5. AM PC EINLESEN
+   Programm Inventur → Eingang & Einlesen → „Markierte einlesen“ bzw. „Datei wählen …“.
+   Doppelt einlesen schadet nicht (bekannte Einträge werden übersprungen).
+
+WICHTIG
+- Die App vor dem 31.12. auf jedem Handy einmal mit Internet öffnen (damit sie offline geht).
+- Handy-Daten nicht löschen und Browserdaten von Chrome nicht leeren, solange nicht alles
+  abgegeben ist.
+- Neues Paket (z. B. neue Stichproben) derselben Inventur: „⚙ Mehr“ → „Neues Inventurpaket
+  laden“ – die Zählungen bleiben erhalten.
